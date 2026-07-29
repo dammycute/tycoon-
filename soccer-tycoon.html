@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boardroom — Club Flip Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pitch: #0B1710;
+    --panel: #142A1E;
+    --panel-2: #0F2118;
+    --line: #2A4433;
+    --bone: #EDE8DC;
+    --bone-dim: #A9B6AC;
+    --brass: #C9A24B;
+    --brass-bright: #E5C06E;
+    --grass: #4C9A63;
+    --brick: #C1554A;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 600px at 50% -10%, #133024 0%, var(--pitch) 55%);
+    color: var(--bone);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    padding-bottom: 40px;
+  }
+  ::selection{ background: var(--brass); color:#1a1a1a; }
+  a{color:inherit;}
+  button{
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    border:none;
+    border-radius:8px;
+    font-weight:600;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+  button:focus-visible, a:focus-visible{ outline:2px solid var(--brass-bright); outline-offset:2px; }
+
+  .btn-primary{ background: var(--brass); color:#1c1204; padding:12px 18px; font-size:15px; }
+  .btn-primary:hover:not(:disabled){ filter:brightness(1.08); }
+  .btn-ghost{ background: transparent; color: var(--brass); border:1px solid var(--brass); padding:10px 16px; font-size:13px; }
+  .btn-ghost:hover:not(:disabled){ background: rgba(201,162,75,.1); }
+  .btn-sell{ background: var(--brick); color:#fff; padding:10px 16px; font-size:13px; }
+  .btn-small{ background: var(--line); color: var(--bone); padding:7px 12px; font-size:12px; border-radius:6px; }
+  .btn-small:hover:not(:disabled){ background:#375a44; }
+
+  /* Ticker */
+  .ticker-wrap{
+    background:#081209; border-bottom:1px solid var(--line);
+    overflow:hidden; white-space:nowrap; padding:7px 0;
+  }
+  .ticker-track{
+    display:inline-block; padding-left:100%;
+    animation: ticker 28s linear infinite;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color: var(--brass-bright); letter-spacing:.03em;
+  }
+  @keyframes ticker{ 0%{transform:translateX(0);} 100%{transform:translateX(-100%);} }
+
+  .wrap{ max-width: 880px; margin:0 auto; padding: 18px 16px 0; }
+
+  header.top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{ font-family:'Anton',sans-serif; font-size:20px; letter-spacing:.03em; color:var(--brass-bright); }
+  .brand-sub{ font-size:11px; color:var(--bone-dim); text-transform:uppercase; letter-spacing:.12em; }
+  .restart-link{ background:none; border:none; color:var(--bone-dim); font-size:11px; text-decoration:underline; text-underline-offset:2px; padding:4px; }
+
+  /* Dashboard */
+  .dashboard{
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border:1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .club-row{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:14px;}
+  .crest{
+    width:56px; height:62px; flex:none;
+    clip-path: polygon(50% 0%, 100% 15%, 100% 62%, 50% 100%, 0% 62%, 0% 15%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Anton',sans-serif; font-size:19px; color:#fff;
+    border: 2px solid rgba(255,255,255,.25);
+  }
+  .club-info{ flex:1; min-width:160px; }
+  .club-name{ font-family:'Anton',sans-serif; font-size:22px; letter-spacing:.02em; line-height:1.1; }
+  .club-meta{ font-size:12px; color:var(--bone-dim); margin-top:3px; display:flex; gap:10px; flex-wrap:wrap; }
+  .tier-badge{ background: rgba(201,162,75,.15); color:var(--brass-bright); border:1px solid var(--brass); border-radius:20px; padding:2px 9px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; }
+
+  .stat-grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  @media (max-width:520px){ .stat-grid{ grid-template-columns: 1fr 1fr; } }
+  .stat-box{
+    background:#081209; border:1px solid var(--line); border-radius:8px; padding:10px 12px;
+    position:relative; overflow:hidden;
+  }
+  .stat-label{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--bone-dim); margin-bottom:4px; }
+  .stat-value{
+    font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:19px; font-variant-numeric: tabular-nums;
+    transition: color .3s ease;
+  }
+  .stat-value.up{ color: var(--grass); }
+  .stat-value.down{ color: var(--brick); }
+  .stat-value.flash{ animation: flash .6s ease; }
+  @keyframes flash{ 0%{ transform:scale(1.08); } 100%{ transform:scale(1); } }
+
+  .form-arrows span{ display:inline-block; width:16px; height:16px; line-height:16px; text-align:center; border-radius:3px; font-size:10px; font-weight:700; margin-right:2px;}
+  .form-w{ background:var(--grass); color:#06210e; }
+  .form-d{ background:#5a5a3a; color:#fff; }
+  .form-l{ background:var(--brick); color:#fff; }
+
+  .actions-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* net worth chart */
+  .chart-box{ margin-top:14px; }
+  .chart-label{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--bone-dim); margin-bottom:6px;}
+  svg.chart{ width:100%; height:64px; display:block; }
+
+  /* section headers */
+  .section{ margin-bottom:18px; }
+  .section-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; }
+  .section-title{ font-family:'Anton',sans-serif; font-size:16px; letter-spacing:.03em; color:var(--brass-bright); }
+  .section-hint{ font-size:11px; color:var(--bone-dim); }
+
+  /* boardroom levers */
+  .lever{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:12px; display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap;
+  }
+  .lever-icon{ font-size:20px; width:26px; text-align:center; flex:none; }
+  .lever-body{ flex:1; min-width:150px; }
+  .lever-title{ font-size:13px; font-weight:600; }
+  .lever-desc{ font-size:11px; color:var(--bone-dim); margin-top:1px; }
+  .segbar{ display:flex; gap:3px; margin-top:6px; }
+  .seg{ width:16px; height:6px; border-radius:2px; background:var(--line); }
+  .seg.filled{ background:var(--brass); }
+  .lever-action{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+  .lever-cost{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--bone-dim); }
+
+  /* match log */
+  .log-list{ display:flex; flex-direction:column; gap:6px; max-height:260px; overflow-y:auto; padding-right:4px;}
+  .log-item{
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--line);
+    border-radius:6px; padding:8px 10px; font-size:12.5px; display:flex; justify-content:space-between; gap:10px;
+  }
+  .log-item.win{ border-left-color: var(--grass); }
+  .log-item.loss{ border-left-color: var(--brick); }
+  .log-item.event{ border-left-color: var(--brass); }
+  .log-week{ color:var(--bone-dim); font-family:'IBM Plex Mono',monospace; font-size:11px; flex:none; }
+
+  /* market */
+  .market-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+  @media (max-width:560px){ .market-grid{ grid-template-columns:1fr; } }
+  .listing{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .listing.locked{ opacity:.55; }
+  .listing-top{ display:flex; align-items:center; gap:10px; }
+  .listing-crest{
+    width:34px; height:38px; flex:none;
+    clip-path: polygon(50% 0%, 100% 15%, 100% 62%, 50% 100%, 0% 62%, 0% 15%);
+    display:flex; align-items:center; justify-content:center; font-family:'Anton',sans-serif; font-size:12px; color:#fff;
+  }
+  .listing-name{ font-weight:700; font-size:13.5px; line-height:1.2; }
+  .listing-stats{ font-size:11px; color:var(--bone-dim); display:flex; gap:8px; flex-wrap:wrap; }
+  .listing-price{ font-family:'IBM Plex Mono',monospace; font-weight:700; color:var(--brass-bright); font-size:15px; }
+
+  /* ledger */
+  table.ledger{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.ledger th{ text-align:left; color:var(--bone-dim); font-weight:600; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; padding:6px 8px; border-bottom:1px solid var(--line); }
+  table.ledger td{ padding:7px 8px; border-bottom:1px solid rgba(42,68,51,.5); font-family:'IBM Plex Mono',monospace; }
+  table.ledger tr:last-child td{ border-bottom:none; }
+  .profit-pos{ color:var(--grass); }
+  .profit-neg{ color:var(--brick); }
+  .empty-note{ font-size:12px; color:var(--bone-dim); font-style:italic; padding:10px 2px; }
+
+  /* sell modal */
+  .modal-back{
+    position:fixed; inset:0; background:rgba(4,10,6,.72); display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:50;
+  }
+  .modal{
+    background: linear-gradient(180deg, var(--panel), var(--panel-2)); border:1px solid var(--brass); border-radius:12px;
+    padding:22px; max-width:380px; width:100%; text-align:center;
+  }
+  .modal h3{ font-family:'Anton',sans-serif; color:var(--brass-bright); font-size:18px; margin:0 0 6px; letter-spacing:.02em; }
+  .modal .offer{ font-family:'IBM Plex Mono',monospace; font-size:30px; font-weight:700; margin:12px 0; color:var(--bone); }
+  .modal .sub{ font-size:12px; color:var(--bone-dim); margin-bottom:16px; }
+  .modal-actions{ display:flex; gap:10px; justify-content:center; }
+
+  @media (prefers-reduced-motion: reduce){
+    .ticker-track{ animation:none; }
+    *{ transition:none !important; animation:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker-wrap"><div class="ticker-track" id="ticker">Welcome to the Boardroom — buy a club, grow its value, flip it for profit.</div></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark">BOARDROOM</div>
+      <div class="brand-sub">Club Flip Tycoon</div>
+    </div>
+    <button class="restart-link" onclick="if(confirm('Start a brand new career? This wipes your current progress.')) newGame();">Restart career</button>
+  </header>
+
+  <div class="dashboard" id="dashboard"></div>
+
+  <div class="section" id="boardroomSection" style="display:none;">
+    <div class="section-head">
+      <div class="section-title">Boardroom</div>
+      <div class="section-hint">Invest to raise the club's value</div>
+    </div>
+    <div id="levers"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Matchday Feed</div>
+      <div class="section-hint" id="weekHint"></div>
+    </div>
+    <div class="log-list" id="log"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Transfer Market</div>
+      <div class="section-hint">Own one club at a time — sell to move up</div>
+    </div>
+    <div class="market-grid" id="market"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Career Ledger</div>
+      <div class="section-hint" id="careerProfit"></div>
+    </div>
+    <table class="ledger" id="ledgerTable"><thead><tr><th>Club</th><th>Bought</th><th>Sold</th><th>Weeks</th><th>Profit</th></tr></thead><tbody id="ledgerBody"></tbody></table>
+    <div class="empty-note" id="ledgerEmpty">No clubs flipped yet — your first sale will show up here.</div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+/* ---------- data ---------- */
+const NAME_PRE = ["Ashford","Redbridge","Kingsmill","Old Harbour","Ironbridge","Sandway","Whitcliffe","Marlow","Colworth","Greystone","Draycott","Falkbridge","Netherfield","Brackenwood","Thornbury","Millgate","Eastwick","Rosedale","Underhill","Corbridge","Fenwick","Applegate","Stonecroft","Wrenfield","Oakmoor","Hartwell","Blackfen","Silverdale","Longmoor","Cranfield"];
+const NAME_SUF = ["Town","Athletic","United","City","Rovers","FC","Albion","Dynamo","Wanderers","Villa"];
+const TIER_LABEL = ["Sunday League","Regional Division","Second Tier","First Division","Premier Elite"];
+const TIER_UNIT  = [15000, 45000, 120000, 300000, 800000];
+const CREST_COLORS = ['#8B2E2E','#2E5C8B','#2E8B57','#8B6F2E','#5C2E8B','#2E8B85','#8B2E6F','#3A3A3A','#4A6B2E','#7A3E2E'];
+const INVESTMENTS = [
+  {key:'stadiumLvl',   label:'Stadium',            icon:'🏟️', desc:'Boosts matchday attendance & ticket revenue'},
+  {key:'trainingLvl',  label:'Training Ground',    icon:'🏋️', desc:'Sharper squad performance on the pitch'},
+  {key:'academyLvl',   label:'Youth Academy',      icon:'🌱', desc:'Grows long-term reputation and value'},
+  {key:'scoutingLvl',  label:'Scouting Network',   icon:'🔭', desc:'Better recruitment lifts overall value'},
+  {key:'marketingLvl', label:'Marketing & Brand',  icon:'📣', desc:'Increases sponsorship income & reputation'},
+];
+const EVENTS = [
+  {msg:(c)=>`Academy graduate sold to a bigger club — a tidy windfall.`, cash:(u)=>u*(0.4+Math.random()*0.6), rep:0.5},
+  {msg:(c)=>`Key player picks up a knock — medical bills sting.`, cash:(u)=>-u*(0.15+Math.random()*0.25), rep:-0.2},
+  {msg:(c)=>`New shirt sponsor signs on the dotted line.`, cash:(u)=>u*(0.25+Math.random()*0.35), rep:0.3},
+  {msg:(c)=>`Boardroom dispute leaks to the press.`, cash:(u)=>-u*(0.05+Math.random()*0.1), rep:-0.6},
+  {msg:(c)=>`A giant-killing cup run has pundits talking.`, cash:(u)=>u*(0.1+Math.random()*0.2), rep:0.8},
+  {msg:(c)=>`Safety inspection fine lands on the desk.`, cash:(u)=>-u*(0.1+Math.random()*0.15), rep:-0.1},
+  {msg:(c)=>`Local firm signs a small kit sponsorship.`, cash:(u)=>u*(0.15+Math.random()*0.2), rep:0.2},
+];
+
+/* ---------- helpers ---------- */
+const rand = (a,b)=> a + Math.random()*(b-a);
+const randInt = (a,b)=> Math.floor(rand(a,b+1));
+const clamp = (v,a,b)=> Math.max(a,Math.min(b,v));
+const pick = (arr)=> arr[randInt(0,arr.length-1)];
+const money = (n)=> (n<0?'-$':'$') + Math.round(Math.abs(n)).toLocaleString('en-US');
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) | 0; } return Math.abs(h); }
+function initials(name){ const parts=name.split(' '); return parts.length>1 ? (parts[0][0]+parts[parts.length-1][0]).toUpperCase() : name.slice(0,2).toUpperCase(); }
+function genClubName(existing){
+  let name; let tries=0;
+  do{ name = `${pick(NAME_PRE)} ${pick(NAME_SUF)}`; tries++; }
+  while(existing && existing.includes(name) && tries<20);
+  return name;
+}
+
+function makeClub(tier, forSale){
+  const name = genClubName(state.usedNames);
+  state.usedNames.push(name);
+  const unit = TIER_UNIT[tier];
+  const reputation = clamp(12 + tier*17 + rand(-6,6), 5, 96);
+  const club = {
+    id: 'c'+Date.now()+Math.floor(Math.random()*9999),
+    name, tier,
+    reputation,
+    stadiumLvl:1, trainingLvl:1, academyLvl:1, scoutingLvl:1, marketingLvl:1,
+    form:0, leaguePos: randInt(6,16), trophies: tier===4? randInt(0,2):0,
+    weekOwned:0, drift:0,
+    crestColor: CREST_COLORS[hashStr(name)%CREST_COLORS.length],
+  };
+  const value = computeValue(club);
+  const price = Math.round(value * rand(0.9,1.1));
+  return forSale ? {...club, listPrice:price} : club;
+}
+
+function computeValue(club){
+  const base = TIER_UNIT[club.tier];
+  const investSum = club.stadiumLvl+club.trainingLvl+club.academyLvl+club.scoutingLvl+club.marketingLvl;
+  const investValue = (investSum-5) * base * 0.08;
+  const repValue = club.reputation * base * 0.01;
+  const trophyValue = club.trophies * base * 0.4;
+  const posValue = (21-club.leaguePos) * base * 0.015;
+  let raw = base*0.6 + investValue + repValue + trophyValue + posValue;
+  raw *= (1+club.drift);
+  return Math.max(Math.round(raw), Math.round(base*0.2));
+}
+
+function upgradeCost(club, key){
+  const lvl = club[key];
+  if(lvl>=5) return null;
+  const base = TIER_UNIT[club.tier]*0.12;
+  return Math.round(base * Math.pow(1.6, lvl-1));
+}
+
+function wageWeekly(club){
+  const base = TIER_UNIT[club.tier];
+  const investSum = club.stadiumLvl+club.trainingLvl+club.academyLvl+club.scoutingLvl+club.marketingLvl;
+  return base*0.003*(club.reputation/30)*(1 + club.trainingLvl*0.15 + club.academyLvl*0.05 + (investSum-5)*0.01);
+}
+
+/* ---------- state ---------- */
+let state;
+function newGame(){
+  state = {
+    week: 1,
+    cash: 250000,
+    club: null,
+    market: [],
+    flips: [],
+    log: [{week:0, type:'event', text:'Career begins. $250,000 in the bank — find your first club.'}],
+    usedNames: [],
+    netWorthHistory: [250000],
+    prevValues: {},
+  };
+  refreshMarket(true);
+  renderAll();
+}
+
+function refreshMarket(full){
+  if(full){ state.market = []; }
+  // remove listings the player can no longer afford by a huge margin is not necessary; just keep 6 fresh listings
+  while(state.market.length < 6){
+    const roll = Math.random();
+    let tier;
+    if(roll<0.35) tier = 0;
+    else if(roll<0.6) tier = 1;
+    else if(roll<0.8) tier = 2;
+    else if(roll<0.93) tier = 3;
+    else tier = 4;
+    state.market.push(makeClub(tier, true));
+  }
+  // guarantee at least one affordable listing
+  if(!state.market.some(c=>c.listPrice<=Math.max(state.cash,50000))){
+    state.market[0] = makeClub(0, true);
+  }
+  state.market = state.market.slice(0,6);
+}
+
+function addLog(type, text){
+  state.log.unshift({week:state.week, type, text});
+  state.log = state.log.slice(0,30);
+}
+
+/* ---------- actions ---------- */
+function buyClub(id){
+  const listing = state.market.find(c=>c.id===id);
+  if(!listing || state.club || state.cash < listing.listPrice) return;
+  state.cash -= listing.listPrice;
+  const {listPrice, ...clubData} = listing;
+  state.club = {...clubData, purchasePrice: listPrice, weekOwned:0};
+  state.market = state.market.filter(c=>c.id!==id);
+  refreshMarket();
+  addLog('event', `Deal done — acquired ${listing.name} for ${money(listPrice)}.`);
+  renderAll();
+}
+
+function upgrade(key){
+  const c = state.club; if(!c) return;
+  const cost = upgradeCost(c, key);
+  if(cost===null || state.cash < cost) return;
+  state.cash -= cost;
+  c[key] += 1;
+  const inv = INVESTMENTS.find(i=>i.key===key);
+  addLog('event', `Invested ${money(cost)} in the ${inv.label.toLowerCase()} — now level ${c[key]}.`);
+  renderAll();
+}
+
+function advanceWeek(times){
+  for(let i=0;i<(times||1);i++) simulateWeek();
+  renderAll();
+}
+
+function simulateWeek(){
+  state.week += 1;
+  const c = state.club;
+  if(c){
+    c.weekOwned += 1;
+    const oppStrength = c.reputation*(0.85+Math.random()*0.3);
+    const ownStrength = c.reputation + c.trainingLvl*4 + c.form*2;
+    const diff = ownStrength - oppStrength;
+    let pWin = clamp(0.5 + diff/220, 0.06, 0.88);
+    const pDraw = 0.2;
+    pWin = pWin*(1-pDraw);
+    const pLoss = 1 - pDraw - pWin;
+    const roll = Math.random();
+    let outcome = roll < pWin ? 'win' : roll < pWin+pDraw ? 'draw' : 'loss';
+
+    const attendance = 0.55 + c.stadiumLvl*0.09 + (outcome==='win'?0.08:0);
+    const unit = TIER_UNIT[c.tier];
+    const ticket = unit*0.02*attendance*(outcome==='win'?1.15:outcome==='draw'?1.0:0.9);
+    const sponsorship = unit*0.008*(1+c.marketingLvl*0.12);
+    const prize = unit*0.004*(21-c.leaguePos)/20;
+    const wages = wageWeekly(c);
+    const net = ticket+sponsorship+prize-wages;
+    state.cash += net;
+
+    const oppName = genClubName();
+    let ownScore, oppScore;
+    if(outcome==='win'){ ownScore = randInt(1,4); oppScore = randInt(0, Math.max(0,ownScore-1)); }
+    else if(outcome==='loss'){ oppScore = randInt(1,4); ownScore = randInt(0, Math.max(0,oppScore-1)); }
+    else { ownScore = oppScore = randInt(0,2); }
+
+    if(outcome==='win'){ c.leaguePos = clamp(c.leaguePos - randInt(0,2),1,20); c.form = clamp(c.form+1,-5,5); c.reputation = clamp(c.reputation+0.3,1,99); }
+    else if(outcome==='loss'){ c.leaguePos = clamp(c.leaguePos + randInt(0,2),1,20); c.form = clamp(c.form-1,-5,5); c.reputation = clamp(c.reputation-0.2,1,99); }
+    else { c.form = clamp(c.form*0.6,-5,5); }
+    c.reputation = clamp(c.reputation + c.marketingLvl*0.02, 1, 99);
+    c.drift = clamp(c.drift + (Math.random()-0.5)*0.03, -0.2, 0.2);
+
+    addLog(outcome==='win'?'win':outcome==='loss'?'loss':'draw',
+      `vs ${oppName}: ${ownScore}–${oppScore} (${outcome}) · net ${net>=0?'+':''}${money(net)}`);
+
+    // random event
+    if(Math.random() < 0.16){
+      const ev = pick(EVENTS);
+      const delta = ev.cash(unit);
+      state.cash += delta;
+      c.reputation = clamp(c.reputation + (ev.rep||0), 1, 99);
+      addLog('event', `${ev.msg(c)} (${delta>=0?'+':''}${money(delta)})`);
+    }
+
+    // season end every 38 weeks
+    if(c.weekOwned>0 && c.weekOwned % 38 === 0){
+      if(c.leaguePos<=3){
+        c.trophies += 1; c.reputation = clamp(c.reputation+5,1,99);
+        addLog('event', `Season over — silverware won! Trophy cabinet grows.`);
+      } else if(c.leaguePos>=18){
+        c.reputation = clamp(c.reputation-4,1,99);
+        addLog('event', `Season over — a relegation scare dents the reputation.`);
+      } else {
+        addLog('event', `Season over — a mid-table finish.`);
+      }
+      c.leaguePos = clamp(randInt(6,16) , 1, 20);
+    }
+    state.cash = Math.max(state.cash, -50000);
+  }
+  if(state.week % 8 === 0){
+    state.market = state.market.slice(1);
+    refreshMarket();
+  }
+  const netWorth = state.cash + (state.club? computeValue(state.club):0);
+  state.netWorthHistory.push(netWorth);
+  state.netWorthHistory = state.netWorthHistory.slice(-60);
+}
+
+let pendingOffer = null;
+function openSellModal(){
+  const c = state.club; if(!c) return;
+  let offer = computeValue(c) * rand(0.85,1.35);
+  let biddingWar = false;
+  if(Math.random()<0.1){ offer *= rand(1.2,1.4); biddingWar = true; }
+  pendingOffer = Math.round(offer);
+  renderModal(biddingWar);
+}
+function closeModal(){ pendingOffer=null; document.getElementById('modalRoot').innerHTML=''; }
+function confirmSell(){
+  const c = state.club;
+  const profit = pendingOffer - c.purchasePrice;
+  state.cash += pendingOffer;
+  state.flips.unshift({name:c.name, buy:c.purchasePrice, sell:pendingOffer, weeks:c.weekOwned, profit});
+  addLog('event', `Sold ${c.name} for ${money(pendingOffer)} — ${profit>=0?'profit':'loss'} of ${money(Math.abs(profit))}.`);
+  state.club = null;
+  refreshMarket(true);
+  closeModal();
+  renderAll();
+}
+
+/* ---------- rendering ---------- */
+function flashClass(key, newVal){
+  const prev = state.prevValues[key];
+  state.prevValues[key] = newVal;
+  if(prev===undefined) return '';
+  if(newVal>prev) return 'up flash';
+  if(newVal<prev) return 'down flash';
+  return '';
+}
+
+function renderTicker(){
+  const items = state.log.slice(0,6).map(l=>l.text);
+  document.getElementById('ticker').textContent = items.join('     •     ') || 'All quiet in the boardroom.';
+}
+
+function renderDashboard(){
+  const el = document.getElementById('dashboard');
+  const c = state.club;
+  const netWorth = state.cash + (c? computeValue(c):0);
+
+  let clubHtml = '';
+  if(c){
+    const value = computeValue(c);
+    const formArr = []; // not tracking history array separately; approximate from form scalar
+    clubHtml = `
+      <div class="club-row">
+        <div class="crest" style="background:${c.crestColor}">${initials(c.name)}</div>
+        <div class="club-info">
+          <div class="club-name">${c.name}</div>
+          <div class="club-meta">
+            <span class="tier-badge">${TIER_LABEL[c.tier]}</span>
+            <span>Pos ${c.leaguePos}/20</span>
+            <span>Rep ${Math.round(c.reputation)}</span>
+            <span>🏆 ${c.trophies}</span>
+            <span>Week ${c.weekOwned} owned</span>
+          </div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-label">Cash</div><div class="stat-value ${flashClass('cash', Math.round(state.cash))}">${money(state.cash)}</div></div>
+        <div class="stat-box"><div class="stat-label">Club Value</div><div class="stat-value ${flashClass('value', value)}">${money(value)}</div></div>
+        <div class="stat-box"><div class="stat-label">Net Worth</div><div class="stat-value ${flashClass('net', Math.round(netWorth))}">${money(netWorth)}</div></div>
+      </div>
+      <div class="actions-row">
+        <button class="btn-primary" onclick="advanceWeek(1)">Advance Week</button>
+        <button class="btn-ghost" onclick="advanceWeek(4)">Fast-Forward 4 Weeks</button>
+        <button class="btn-sell" onclick="openSellModal()">List Club For Sale</button>
+      </div>
+    `;
+  } else {
+    clubHtml = `
+      <div class="club-row">
+        <div class="crest" style="background:#333">?</div>
+        <div class="club-info">
+          <div class="club-name">No club owned</div>
+          <div class="club-meta"><span>Browse the Transfer Market below to buy your first club</span></div>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-label">Cash</div><div class="stat-value ${flashClass('cash', Math.round(state.cash))}">${money(state.cash)}</div></div>
+        <div class="stat-box"><div class="stat-label">Net Worth</div><div class="stat-value ${flashClass('net', Math.round(netWorth))}">${money(netWorth)}</div></div>
+        <div class="stat-box"><div class="stat-label">Week</div><div class="stat-value">${state.week}</div></div>
+      </div>
+      <div class="actions-row"><button class="btn-primary" onclick="advanceWeek(1)">Advance Week</button></div>
+    `;
+  }
+
+  const chart = buildChart(state.netWorthHistory);
+  el.innerHTML = clubHtml + `<div class="chart-box"><div class="chart-label">Net worth history</div>${chart}</div>`;
+
+  document.getElementById('boardroomSection').style.display = c ? 'block' : 'none';
+  document.getElementById('weekHint').textContent = `Week ${state.week}`;
+}
+
+function buildChart(history){
+  if(history.length<2) return `<svg class="chart"></svg>`;
+  const w=600,h=64,pad=4;
+  const min = Math.min(...history), max = Math.max(...history);
+  const range = (max-min)||1;
+  const step = (w-pad*2)/(history.length-1);
+  const pts = history.map((v,i)=> `${(pad+i*step).toFixed(1)},${(h-pad-((v-min)/range)*(h-pad*2)).toFixed(1)}`).join(' ');
+  const rising = history[history.length-1] >= history[0];
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="${rising?'#4C9A63':'#C1554A'}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function renderLevers(){
+  const c = state.club;
+  const el = document.getElementById('levers');
+  if(!c){ el.innerHTML=''; return; }
+  el.innerHTML = INVESTMENTS.map(inv=>{
+    const lvl = c[inv.key];
+    const cost = upgradeCost(c, inv.key);
+    const segs = Array.from({length:5},(_,i)=> `<div class="seg ${i<lvl?'filled':''}"></div>`).join('');
+    return `<div class="lever">
+      <div class="lever-icon">${inv.icon}</div>
+      <div class="lever-body">
+        <div class="lever-title">${inv.label} <span style="color:var(--bone-dim); font-weight:400;">Lv.${lvl}/5</span></div>
+        <div class="lever-desc">${inv.desc}</div>
+        <div class="segbar">${segs}</div>
+      </div>
+      <div class="lever-action">
+        <div class="lever-cost">${cost===null? 'MAX LEVEL' : money(cost)}</div>
+        <button class="btn-small" ${cost===null||state.cash<cost?'disabled':''} onclick="upgrade('${inv.key}')">${cost===null?'Maxed':'Upgrade'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog(){
+  const el = document.getElementById('log');
+  if(state.log.length===0){ el.innerHTML = `<div class="empty-note">Nothing yet — advance a week to see how things go.</div>`; return; }
+  el.innerHTML = state.log.slice(0,12).map(l=>{
+    const cls = l.type==='win'?'win':l.type==='loss'?'loss':l.type==='draw'?'':'event';
+    return `<div class="log-item ${cls}"><span>${l.text}</span><span class="log-week">Wk ${l.week}</span></div>`;
+  }).join('');
+}
+
+function renderMarket(){
+  const el = document.getElementById('market');
+  const owned = !!state.club;
+  el.innerHTML = state.market.map(listing=>{
+    const locked = owned || state.cash < listing.listPrice;
+    return `<div class="listing ${locked?'locked':''}">
+      <div class="listing-top">
+        <div class="listing-crest" style="background:${listing.crestColor}">${initials(listing.name)}</div>
+        <div>
+          <div class="listing-name">${listing.name}</div>
+          <span class="tier-badge">${TIER_LABEL[listing.tier]}</span>
+        </div>
+      </div>
+      <div class="listing-stats"><span>Rep ${Math.round(listing.reputation)}</span><span>Pos ${listing.leaguePos}/20</span><span>🏆 ${listing.trophies}</span></div>
+      <div class="listing-price">${money(listing.listPrice)}</div>
+      <button class="btn-primary" ${locked?'disabled':''} onclick="buyClub('${listing.id}')">${owned?'Sell your club first':(state.cash<listing.listPrice?'Not enough cash':'Buy Club')}</button>
+    </div>`;
+  }).join('');
+}
+
+function renderLedger(){
+  const body = document.getElementById('ledgerBody');
+  const empty = document.getElementById('ledgerEmpty');
+  const totalProfit = state.flips.reduce((s,f)=>s+f.profit,0);
+  document.getElementById('careerProfit').textContent = state.flips.length? `Career profit: ${money(totalProfit)}` : '';
+  if(state.flips.length===0){ body.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  body.innerHTML = state.flips.map(f=>`
+    <tr>
+      <td>${f.name}</td>
+      <td>${money(f.buy)}</td>
+      <td>${money(f.sell)}</td>
+      <td>${f.weeks}</td>
+      <td class="${f.profit>=0?'profit-pos':'profit-neg'}">${f.profit>=0?'+':''}${money(f.profit)}</td>
+    </tr>`).join('');
+}
+
+function renderModal(biddingWar){
+  const c = state.club;
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-back" onclick="if(event.target===this) closeModal();">
+      <div class="modal">
+        <h3>Offer for ${c.name}</h3>
+        ${biddingWar? '<div class="sub" style="color:var(--brass-bright);">A bidding war has driven the price up!</div>':''}
+        <div class="offer">${money(pendingOffer)}</div>
+        <div class="sub">Bought for ${money(c.purchasePrice)} · held ${c.weekOwned} weeks · projected ${pendingOffer-c.purchasePrice>=0?'profit':'loss'} of ${money(Math.abs(pendingOffer-c.purchasePrice))}</div>
+        <div class="modal-actions">
+          <button class="btn-ghost" onclick="closeModal()">Keep Club</button>
+          <button class="btn-primary" onclick="confirmSell()">Accept & Sell</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderAll(){
+  renderTicker();
+  renderDashboard();
+  renderLevers();
+  renderLog();
+  renderMarket();
+  renderLedger();
+}
+
+newGame();
+</script>
+</body>
+</html>
